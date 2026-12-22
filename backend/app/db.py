@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from contextlib import contextmanager
 from functools import lru_cache
 from typing import Iterator
@@ -17,6 +18,16 @@ class Base(DeclarativeBase):
 @lru_cache
 def engine():
     return create_engine(get_settings().database_url, pool_pre_ping=True, pool_size=10, max_overflow=20)
+
+
+def _drop_inherited_pool() -> None:
+    """RQ forks a work-horse per job: the child must never reuse the parent's sockets
+    (two processes on one Postgres connection → protocol/prepared-statement corruption)."""
+    if engine.cache_info().currsize:
+        engine().dispose(close=False)
+
+
+os.register_at_fork(after_in_child=_drop_inherited_pool)
 
 
 @lru_cache

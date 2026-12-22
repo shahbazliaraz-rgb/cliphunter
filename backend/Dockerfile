@@ -13,8 +13,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* && fc-cache -f && python3 -m venv /opt/venv
 
 WORKDIR /app
-COPY requirements.txt requirements-gpu.txt ./
-RUN pip install -r requirements.txt && if [ "$GPU" = "1" ]; then pip install -r requirements-gpu.txt; fi
+COPY requirements.txt requirements-dev.txt requirements-gpu.txt ./
+RUN pip install -r requirements-dev.txt && if [ "$GPU" = "1" ]; then pip install -r requirements-gpu.txt; fi
 
 COPY models ./models
 COPY app ./app

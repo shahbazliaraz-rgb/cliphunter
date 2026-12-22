@@ -176,16 +176,23 @@ def detect_encoder() -> str:
     return "libx264"
 
 
+# peak bitrate caps — constant quality, but capped like the platforms' own upload guidance
+# (noisy/grainy gameplay at CRF 20 can otherwise hit 15+ Mbps for no visible gain after re-encode)
+MAXRATE = {"high": ("10M", "20M"), "proxy": ("2M", "4M"), "draft": ("4M", "8M")}
+
+
 def video_encoder_args(quality: str = "high") -> list[str]:
     enc = detect_encoder()
     crf = {"high": 20, "proxy": 28, "draft": 30}[quality]
+    maxrate, bufsize = MAXRATE[quality]
+    cap = ["-maxrate", maxrate, "-bufsize", bufsize]
     if enc == "h264_nvenc":
-        return ["-c:v", enc, "-preset", "p5" if quality == "high" else "p2", "-rc", "vbr", "-cq", str(crf + 1), "-b:v", "0", "-pix_fmt", "yuv420p"]
+        return ["-c:v", enc, "-preset", "p5" if quality == "high" else "p2", "-rc", "vbr", "-cq", str(crf + 1), "-b:v", "0", *cap, "-pix_fmt", "yuv420p"]
     if enc == "h264_qsv":
-        return ["-c:v", enc, "-global_quality", str(crf + 2), "-pix_fmt", "nv12"]
+        return ["-c:v", enc, "-global_quality", str(crf + 2), *cap, "-pix_fmt", "nv12"]
     if enc == "h264_videotoolbox":
-        return ["-c:v", enc, "-q:v", "65" if quality == "high" else "45", "-pix_fmt", "yuv420p"]
-    return ["-c:v", "libx264", "-preset", "medium" if quality == "high" else "veryfast", "-crf", str(crf), "-pix_fmt", "yuv420p"]
+        return ["-c:v", enc, "-q:v", "65" if quality == "high" else "45", *cap, "-pix_fmt", "yuv420p"]
+    return ["-c:v", "libx264", "-preset", "medium" if quality == "high" else "veryfast", "-crf", str(crf), *cap, "-pix_fmt", "yuv420p"]
 
 
 def hwaccel_decode_args() -> list[str]:

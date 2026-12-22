@@ -77,13 +77,31 @@ BASE_TAGS = {"Funny": ["funny", "fail", "lol"], "Hype": ["hype", "insane", "epic
              "Story": ["storytime", "streamer", "irl"]}
 
 
+# filler words that make useless hashtags (en / ru / az)
+_STOP = set("""
+about above after again alright always another anything around because before being below between could doesn didn
+every everyone going gonna gotta having maybe might never nothing other really right should something still their
+there these thing things think those though through today together under until wanna where which while would yeah
+yours actually literally basically probably whatever okay
+когда тогда потому чтобы этого этот этой какой какая какие который которая только теперь сейчас вообще просто очень
+можно нужно будет будто здесь там тоже такой такая такие даже всего всех вот если ладно короче кстати блин может
+сказал сказать говорю знаешь думаю
+amma çünki bəlkə indi sonra hələ artıq yenə həmin bunlar onlar bizim sizin necə nəyə harada burada orada lakin
+""".split())
+
+
 def _heuristic(transcript: str, category: str, quote: str | None, language: str) -> dict:
     t = TEMPLATES.get(language, TEMPLATES["en"])
     titles = list(t.get(category, t["Hype"]))
     if quote and 8 <= len(quote) <= 60:
         titles[2] = f"\u201c{quote.strip().rstrip('.')}\u201d"
-    words = re.findall(r"[A-Za-zА-Яа-яƏəĞğİıÖöŞşÜüÇç]{5,}", transcript)
-    specific = [w.lower() for w, _ in sorted(((w, words.count(w)) for w in set(words)), key=lambda kv: -kv[1])[:3]]
+    words = [w.lower() for w in re.findall(r"[A-Za-zА-Яа-яЁёƏəĞğİıÖöŞşÜüÇç]{5,}", transcript)]
+    words = [w for w in words if w not in _STOP]
+    counts: dict[str, int] = {}
+    for w in words:
+        counts[w] = counts.get(w, 0) + 1
+    # only words that actually recur in the clip say something about it
+    specific = [w for w, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])) if n >= 2][:3]
     tags = BASE_TAGS.get(category, ["highlights"]) + ["shorts", "streamer", "twitch", "clips"] + specific
     seen, hashtags = set(), []
     for tag in tags:

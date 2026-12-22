@@ -129,11 +129,13 @@ Generate the demo stream standalone: `python -m app.demo.make_sample ./sample`.
 ## Tests
 
 ```bash
-cd backend && pytest
+docker compose run --rm api pytest      # inside the stack
+cd backend && pytest                    # or locally
 ```
 
-64 tests cover the scoring and fusion math, highlight windows and overlap trimming, clip boundary snapping (including a
-randomized property test that a clip never starts or ends mid-word), and the chat-log parsers.
+67 tests cover the scoring and fusion math, highlight windows and overlap trimming, clip boundary snapping (including a
+randomized property test that a clip never starts or ends mid-word), the chat-log parsers, AI copy fallbacks, and the
+database pool's fork safety for RQ work-horses.
 
 ## Project layout
 
