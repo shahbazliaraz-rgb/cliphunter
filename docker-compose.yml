@@ -1,0 +1,88 @@
+# ClipHunter — full stack:  cp .env.example .env  &&  docker compose up --build
+# GPU (NVIDIA):             docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+
+x-backend: &backend
+  build:
+    context: ./backend
+    args:
+      GPU: ${GPU:-0}
+  image: cliphunter-backend
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: postgresql+psycopg://cliphunter:cliphunter@postgres:5432/cliphunter
+    REDIS_URL: redis://redis:6379/0
+    DATA_DIR: /data
+    PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+  volumes:
+    - cliphunter-data:/data
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cliphunter
+      POSTGRES_PASSWORD: cliphunter
+      POSTGRES_DB: cliphunter
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cliphunter -d cliphunter"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    <<: *backend
+    ports:
+      - "${API_PORT:-8000}:8000"
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker.main"]
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+    # scale analysis/export throughput with:  docker compose up --scale worker=3
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    image: cliphunter-web
+    environment:
+      DATABASE_URL: postgresql://cliphunter:cliphunter@postgres:5432/cliphunter
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  cliphunter-data:
+  pg-data:
+  redis-data:

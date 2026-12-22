@@ -1,0 +1,27 @@
+# API + jobs
+fastapi==0.168.1
+uvicorn[standard]==0.58.0
+python-multipart==0.0.35
+pydantic==2.14.4
+pydantic-settings==2.16.4
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+redis==8.2.1
+rq==3.1.0
+httpx==0.29.0
+
+# AI
+anthropic==2.22.0
+faster-whisper==1.2.1
+
+# media / detection
+numpy==2.5.5
+scipy==1.18.1
+librosa==1.0.1
+soundfile==0.14.0
+scenedetect==0.7.4
+# mediapipe pulls opencv-contrib-python; do not add opencv-python / -headless (they clash on cv2)
+mediapipe==1.4.0
+opencv-contrib-python==5.1.0.95
+pillow==13.0.0
+yt-dlp==2026.12.12

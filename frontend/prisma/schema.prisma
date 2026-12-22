@@ -1,0 +1,94 @@
+// Read-only mirror of the tables owned by the FastAPI backend (SQLAlchemy is the source of truth
+// and creates/migrates them). The web app uses Prisma for fast server-side reads (dashboard, library)
+// and calls the API for every write. Keep in sync with backend/app/models.py.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Project {
+  id                String      @id @db.VarChar(32)
+  title             String      @db.VarChar(300)
+  sourceType        String      @map("source_type") @db.VarChar(20)
+  sourceUrl         String?     @map("source_url")
+  status            String      @db.VarChar(20)
+  stage             String?     @db.VarChar(40)
+  progress          Float
+  message           String?
+  error             String?
+  thumbnailPath     String?     @map("thumbnail_path")
+  duration          Float
+  width             Int
+  height            Int
+  language          String?     @db.VarChar(8)
+  hasChat           Boolean     @map("has_chat")
+  favorite          Boolean
+  tags              String[]    @db.VarChar(60)
+  processingSeconds Float       @map("processing_seconds")
+  createdAt         DateTime    @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime    @map("updated_at") @db.Timestamptz(6)
+  highlights        Highlight[]
+  clips             Clip[]
+  exports           Export[]
+
+  @@map("projects")
+}
+
+model Highlight {
+  id        String   @id @db.VarChar(32)
+  projectId String   @map("project_id") @db.VarChar(32)
+  rank      Int
+  start     Float
+  end       Float
+  peak      Float
+  score     Float
+  category  String   @db.VarChar(20)
+  reason    String?
+  quote     String?
+  status    String   @db.VarChar(20)
+  favorite  Boolean
+  tags      String[] @db.VarChar(60)
+  createdAt DateTime @map("created_at") @db.Timestamptz(6)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("highlights")
+}
+
+model Clip {
+  id          String   @id @db.VarChar(32)
+  projectId   String   @map("project_id") @db.VarChar(32)
+  highlightId String?  @map("highlight_id") @db.VarChar(32)
+  name        String   @db.VarChar(300)
+  start       Float
+  end         Float
+  category    String?  @db.VarChar(20)
+  score       Float?
+  favorite    Boolean
+  tags        String[] @db.VarChar(60)
+  createdAt   DateTime @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @map("updated_at") @db.Timestamptz(6)
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("clips")
+}
+
+model Export {
+  id         String   @id @db.VarChar(32)
+  projectId  String   @map("project_id") @db.VarChar(32)
+  clipId     String   @map("clip_id") @db.VarChar(32)
+  status     String   @db.VarChar(20)
+  progress   Float
+  outputPath String?  @map("output_path")
+  sizeBytes  BigInt   @map("size_bytes")
+  duration   Float
+  createdAt  DateTime @map("created_at") @db.Timestamptz(6)
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("exports")
+}

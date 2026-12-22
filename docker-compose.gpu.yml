@@ -1,0 +1,16 @@
+# NVIDIA GPU override: CUDA Whisper + NVENC encoding.
+# Requires the NVIDIA Container Toolkit on the host.
+#   GPU=1 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+services:
+  worker:
+    environment:
+      WHISPER_DEVICE: cuda
+      WHISPER_COMPUTE_TYPE: float16
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, video]
