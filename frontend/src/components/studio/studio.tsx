@@ -252,7 +252,10 @@ export function Studio({ projectId, clipId }: { projectId: string; clipId: strin
   React.useEffect(() => {
     const el = stage.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setPreviewH(Math.max(320, Math.min(720, el.clientHeight - 190))));
+    const ro = new ResizeObserver(() => setPreviewH(
+      // Stacked layout: the stage grows with the preview, so size it from the window instead.
+      window.innerWidth < 1024 ? Math.max(280, Math.min(560, window.innerHeight * 0.55)) : Math.max(320, Math.min(720, el.clientHeight - 190)),
+    ));
     ro.observe(el);
     return () => ro.disconnect();
   }, [project?.id, sys?.encoder, clipId]);
@@ -353,22 +356,22 @@ export function Studio({ projectId, clipId }: { projectId: string; clipId: strin
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-14 shrink-0 items-center gap-2 border-b bg-panel/60 px-3 backdrop-blur">
         <Button asChild variant="ghost" size="icon-sm"><Link href={`/projects/${projectId}`}><ArrowLeft /></Link></Button>
-        <div className="min-w-0">
+        <div className="min-w-0 max-md:hidden">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <span className="truncate">{clip.name}</span>
             {clip.category && <CategoryBadge category={clip.category} />}
           </div>
           <div className="text-[11px] text-muted-foreground">{project.title} · {formatTime(clip.start)} – {formatTime(clip.end)} · {(clip.end - clip.start).toFixed(1)}s</div>
         </div>
-        <div className="ml-auto flex items-center gap-1 pr-40 max-md:pr-0">
+        <div className="ml-auto flex min-w-0 items-center gap-1 pr-40 max-md:flex-1 max-md:pr-0">
           <Button size="icon-sm" variant="ghost" disabled={idx <= 0} onClick={() => go(clips[idx - 1])}><ChevronLeft /></Button>
-          <Select className="h-8 w-56" value={clip.id} onValueChange={(v) => go(clips.find((c) => c.id === v)!)}
+          <Select className="h-8 w-56 max-md:w-auto max-md:min-w-0 max-md:flex-1" value={clip.id} onValueChange={(v) => go(clips.find((c) => c.id === v)!)}
             options={clips.map((c, i) => ({ value: c.id, label: `${i + 1}. ${c.name}` }))} />
           <Button size="icon-sm" variant="ghost" disabled={idx >= clips.length - 1} onClick={() => go(clips[idx + 1])}><ChevronRight /></Button>
         </div>
       </div>
       <div className="flex min-h-0 flex-1 max-lg:flex-col max-lg:overflow-y-auto">
-        <div ref={stage} className="flex min-w-0 flex-1 flex-col items-center gap-4 overflow-y-auto bg-[radial-gradient(ellipse_at_center,color-mix(in_oklch,var(--primary)_10%,transparent),transparent_70%)] p-6">
+        <div ref={stage} className="flex min-w-0 flex-1 flex-col items-center gap-4 overflow-y-auto max-lg:flex-none max-lg:overflow-visible bg-[radial-gradient(ellipse_at_center,color-mix(in_oklch,var(--primary)_10%,transparent),transparent_70%)] p-6 max-md:p-4">
           <div className="my-auto flex w-full flex-col items-center gap-4">
           <StudioPreview
             height={previewH}
@@ -392,7 +395,7 @@ export function Studio({ projectId, clipId }: { projectId: string; clipId: strin
           </div>
           </div>
         </div>
-        <div className="flex w-full shrink-0 flex-col border-l bg-card lg:w-[420px]">
+        <div className="flex w-full shrink-0 flex-col border-l bg-card max-lg:border-l-0 max-lg:border-t lg:w-[420px]">
           <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
             <div className="border-b p-2">
               <TabsList className="w-full">

@@ -54,7 +54,7 @@ function SearchInner() {
       <Segmented id="search-cat" value={cat} onChange={setCat} options={[{ value: "all", label: "All moments" }, ...Object.keys(CATEGORY).map((c) => ({ value: c, label: c }))]} className="flex-wrap" />
 
       {!res && favs && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2 text-base"><Star className="size-4 fill-yellow-400 text-yellow-400" /> Favorite moments</CardTitle></CardHeader>
             <CardContent className="space-y-1">
@@ -88,7 +88,7 @@ function SearchInner() {
       {res && res.highlights.length > 0 && (
         <section className="space-y-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold"><Wand2 className="size-4 text-primary" /> Moments <span className="text-muted-foreground">{res.highlights.length}</span></h2>
-          <div className="grid gap-2 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {res.highlights.map((h, i) => (
               <motion.div key={h.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
                 <Link href={`/projects/${h.project_id}?t=${h.start}`} className="block rounded-xl border bg-card p-3 hover:border-primary/40">

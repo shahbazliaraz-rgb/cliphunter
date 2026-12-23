@@ -323,7 +323,7 @@ export function Editor({ id }: { id: string }) {
             <h1 className="truncate text-sm font-semibold">{project.title}</h1>
             <StatusBadge project={project} />
           </div>
-          <div className="flex gap-2 text-[11px] text-muted-foreground">
+          <div className="flex gap-2 truncate text-[11px] whitespace-nowrap text-muted-foreground max-md:hidden">
             <span>{formatDuration(project.duration)}</span>
             {project.width > 0 && <span>{project.width}×{project.height} · {Math.round(project.fps)} fps</span>}
             {project.language && <span className="uppercase">{project.language}</span>}
@@ -334,12 +334,12 @@ export function Editor({ id }: { id: string }) {
         <div className="ml-auto flex items-center gap-1.5 pr-40 max-md:pr-0">
           {ready && (
             <>
-              <Tip content="Keyboard shortcuts" kbd="?"><Button variant="ghost" size="icon-sm" onClick={() => setHelp(true)}><Keyboard /></Button></Tip>
+              <Tip content="Keyboard shortcuts" kbd="?"><Button variant="ghost" size="icon-sm" className="max-lg:hidden" onClick={() => setHelp(true)}><Keyboard /></Button></Tip>
               <BatchExportDialog project={project}>
-                <Button size="sm" variant="outline"><Download /> Export top N</Button>
+                <Button size="sm" variant="outline" aria-label="Export top N"><Download /> <span className="max-md:hidden">Export top N</span></Button>
               </BatchExportDialog>
               <Button asChild size="sm" variant="glow">
-                <Link href={`/projects/${id}/studio${selClip ? `?clip=${selClip.id}` : clips[0] ? `?clip=${clips[0].id}` : ""}`}><Clapperboard /> Clip Studio</Link>
+                <Link href={`/projects/${id}/studio${selClip ? `?clip=${selClip.id}` : clips[0] ? `?clip=${clips[0].id}` : ""}`}><Clapperboard /> <span className="max-md:hidden">Clip </span>Studio</Link>
               </Button>
             </>
           )}
@@ -372,10 +372,11 @@ export function Editor({ id }: { id: string }) {
       {!ready ? (
         <div className="min-h-0 flex-1 overflow-y-auto"><ProcessingView project={project} onRetry={() => reprocess(false)} /></div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 gap-3 p-3 max-lg:flex-col">
-            <div className="flex min-h-[240px] min-w-0 flex-1 flex-col gap-2">
-              <div className="min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1 flex-col max-lg:gap-3 max-lg:overflow-y-auto max-lg:py-3">
+          {/* stacked on small screens: player, timeline, then the panel */}
+          <div className="flex min-h-0 flex-1 gap-3 p-3 max-lg:contents">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 max-lg:mx-3 max-lg:flex-none lg:min-h-[240px]">
+              <div className="min-h-0 flex-1 max-lg:h-[calc((100vw-1.5rem)*0.5625+3rem)] max-lg:max-h-[60dvh] max-lg:flex-none">
                 <Player
                   ref={player}
                   src={project.video_url}
@@ -403,7 +404,7 @@ export function Editor({ id }: { id: string }) {
                 </span>
               </div>
             </div>
-            <div className="flex min-h-[320px] w-full shrink-0 flex-col overflow-hidden rounded-xl border bg-card lg:w-[400px]">
+            <div className="flex shrink-0 flex-col overflow-hidden rounded-xl border bg-card max-lg:order-3 max-lg:mx-3 max-lg:h-[62dvh] lg:min-h-[320px] lg:w-[400px]">
               <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
                 <div className="border-b p-2">
                   <TabsList className="w-full">
@@ -431,7 +432,7 @@ export function Editor({ id }: { id: string }) {
               </Tabs>
             </div>
           </div>
-          <div className="shrink-0 border-t bg-panel/70 px-3 pb-2 pt-1.5">
+          <div className="shrink-0 border-t bg-panel/70 px-3 pb-2 pt-1.5 max-lg:order-2 max-lg:border-b">
             <Timeline
               ref={tl}
               project={project}

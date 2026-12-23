@@ -134,6 +134,7 @@ def classify(results: dict[str, SignalResult], start: float, end: float, n: int)
     ai_reason: str | None = None
     ai_quote: str | None = None
     best_ai = 0.0
+    shout = 0.0  # loud voice alone can be joy or anger, so it is assigned after the other votes are in
 
     for name, res in results.items():
         for sub_name, sub in res.sub_tracks.items():
@@ -141,7 +142,9 @@ def classify(results: dict[str, SignalResult], start: float, end: float, n: int)
             v = _window_max(resample_to(sub, n), start, end)
             sub_strength[key] = v
             cat = SUBTRACK_CATEGORY.get(key)
-            if cat and v > 0.15:
+            if key == "audio.scream" and v > 0.15:
+                shout += v
+            elif cat and v > 0.15:
                 votes[cat] += v
         for ev in res.events:
             overlap = min(end, ev.end) - max(start, ev.start)
@@ -149,10 +152,20 @@ def classify(results: dict[str, SignalResult], start: float, end: float, n: int)
                 continue
             frac = overlap / max(ev.end - ev.start, 1e-3)
             weight = ev.strength * min(1.0, frac + 0.3)
-            if ev.category in votes:
+            if ev.label == "Shouting":
+                shout += weight
+            elif ev.category in votes:
                 votes[ev.category] += weight * (2.5 if res.name == "transcript" else 1.0)
             if res.name == "transcript" and ev.reason and weight > best_ai:
                 best_ai, ai_reason, ai_quote = weight, ev.reason, ev.quote
+
+    # What was said and how chat reacted decide whether the shouting was hype or rage.
+    said = {c: sum(ev.strength for ev in results["transcript"].events
+                   if ev.category == c and min(end, ev.end) > max(start, ev.start)) if "transcript" in results else 0.0
+            for c in ("Rage", "Hype", "Clutch")}
+    anger = said["Rage"] + sub_strength.get("chat.emote_rage", 0.0)
+    joy = said["Hype"] + said["Clutch"] + max(sub_strength.get("chat.emote_hype", 0.0), sub_strength.get("chat.emote_clutch", 0.0))
+    votes["Rage" if anger > joy else "Hype"] += shout
 
     category = max(votes, key=lambda c: votes[c])
     if votes[category] <= 0.05:

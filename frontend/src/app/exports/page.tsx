@@ -91,7 +91,7 @@ export default function ExportsPage() {
               const running = x.status === "running" || x.status === "queued";
               return (
                 <motion.div key={x.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -20 }}
-                  className="group flex items-center gap-4 rounded-xl border bg-card p-3">
+                  className="group flex items-center gap-4 rounded-xl border bg-card p-3 max-md:gap-3">
                   <button onClick={() => x.status === "done" && setPlaying(x)} className="relative grid h-16 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {x.thumb_url ? <img src={x.thumb_url} alt="" className="size-full object-cover" /> : running ? <Loader2 className="size-4 animate-spin text-primary" /> : <AlertTriangle className="size-4 text-destructive" />}
@@ -99,7 +99,7 @@ export default function ExportsPage() {
                   </button>
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-medium">{x.clip_name ?? "Clip"}</span>
+                      <span className="truncate text-sm font-medium max-md:w-full">{x.clip_name ?? "Clip"}</span>
                       <Badge variant="outline">{x.preset.aspect}</Badge>
                       <Badge variant="outline">{x.preset.layout.replace("_", " ")}</Badge>
                       {x.preset.captions?.enabled && <Badge variant="outline">{x.preset.captions.style} captions</Badge>}
@@ -121,9 +121,9 @@ export default function ExportsPage() {
                     {x.status === "failed" && <div className="truncate text-xs text-destructive">{x.error}</div>}
                   </div>
                   <div className="flex items-center gap-1">
-                    {x.status === "done" && x.url && <Button asChild size="sm"><a href={x.url} download={x.filename ?? undefined}><Download /> Download</a></Button>}
+                    {x.status === "done" && x.url && <Button asChild size="sm"><a href={x.url} aria-label="Download" download={x.filename ?? undefined}><Download /> <span className="max-md:hidden">Download</span></a></Button>}
                     {x.status === "failed" && <Button size="sm" variant="outline" onClick={() => retry(x)}><RotateCcw /> Retry</Button>}
-                    <Button size="icon-sm" variant="ghost" className="opacity-0 group-hover:opacity-100" onClick={() => remove(x)}><Trash2 /></Button>
+                    <Button size="icon-sm" variant="ghost" className="opacity-0 group-hover:opacity-100 max-md:hidden" onClick={() => remove(x)}><Trash2 /></Button>
                   </div>
                 </motion.div>
               );

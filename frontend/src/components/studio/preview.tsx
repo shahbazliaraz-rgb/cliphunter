@@ -53,8 +53,9 @@ export function StudioPreview({ src, start, end, preset, style, words, framing, 
   const [playing, setPlaying] = React.useState(false);
   const [loop, setLoop] = React.useState(true);
   const [aw, ah] = DIMS[preset.aspect];
-  const H = preset.aspect === "16:9" ? Math.round(height * 0.56) : height;
-  const W = Math.round((H * aw) / ah);
+  const wantH = preset.aspect === "16:9" ? height * 0.56 : height;
+  const W = Math.round(Math.min((wantH * aw) / ah, window.innerWidth - 48)); // never wider than a phone screen
+  const H = Math.round((W * ah) / aw);
   const dur = end - start;
 
   React.useEffect(() => {
@@ -170,7 +171,8 @@ export function StudioPreview({ src, start, end, preset, style, words, framing, 
                     textShadow: style.blur ? `0 0 ${style.blur * 2}px #${style.outline_c}, 0 0 ${style.blur * 4}px #${style.outline_c}` : style.shadow ? `0 ${base * style.shadow}px ${base * style.shadow * 2}px rgba(0,0,0,.8)` : undefined,
                     background: style.box ? `#${style.outline_c}` : undefined,
                     padding: style.box ? `0 ${fontPx * 0.15}px` : undefined,
-                    transform: style.pop && active ? "scale(1.12)" : "scale(1)",
+                    // long words pop less, otherwise they grow over their neighbours
+                    transform: style.pop && active ? `scale(${1 + Math.min(0.12, 0.4 / Math.max(1, w.text.length))})` : "scale(1)",
                     transition: "transform 90ms ease-out, color 60ms",
                     display: "inline-block",
                   }}

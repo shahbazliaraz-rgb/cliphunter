@@ -68,7 +68,7 @@ function DensityChart({ data }: { data: Stats["density"] }) {
           <Link
             href={`/projects/${d.id}`}
             key={d.id}
-            className="group relative flex h-full flex-1 flex-col justify-end"
+            className="group relative flex h-full max-w-24 flex-1 flex-col justify-end"
             onMouseEnter={() => setHover(i)}
             onMouseLeave={() => setHover(null)}
           >
@@ -85,7 +85,7 @@ function DensityChart({ data }: { data: Stats["density"] }) {
       </div>
       <div className="mt-2 flex gap-2">
         {data.map((d) => (
-          <div key={d.id} className="flex-1 truncate text-center text-[10px] text-muted-foreground">{d.title}</div>
+          <div key={d.id} className="max-w-24 flex-1 truncate text-center text-[10px] text-muted-foreground">{d.title}</div>
         ))}
       </div>
       {hover !== null && (
