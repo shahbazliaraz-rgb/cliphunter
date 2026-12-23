@@ -189,7 +189,8 @@ def stage_transcribe(p: Project, report: Callable) -> None:
         s = get_settings()
         try:
             segments, lang = transcribe(cdir / "audio.wav", p.duration, cdir / f"whisper-{s.whisper_model}-{p.language or 'auto'}",
-                                        language=p.language, progress=lambda f, m: report("transcribe", f, m))
+                                        language=p.language, # the model download can take minutes: never let the throttle swallow that message
+                                        progress=lambda f, m: report("transcribe", f, m, force=m.startswith("loading")))
             meta = {"source": "whisper", "model": s.whisper_model}
         except TranscriptionUnavailable as e:
             log.warning("transcription unavailable: %s", e)

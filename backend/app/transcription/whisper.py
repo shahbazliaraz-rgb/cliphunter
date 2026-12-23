@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Callable
@@ -17,6 +18,10 @@ import numpy as np
 
 from ..config import get_settings
 from ..detection.base import Segment, Word
+
+# Plain HTTPS model downloads: behind a firewall the xet client retries silently for many minutes,
+# while plain HTTP either works or fails fast. Set before huggingface_hub is imported.
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
 log = logging.getLogger(__name__)
 SR = 16000
@@ -115,6 +120,8 @@ def transcribe(wav: Path, duration: float, cache_dir: Path, *, language: str | N
             data = json.loads(cp.read_text())
         else:
             if model is None:
+                if progress:
+                    progress(i / n, f"loading Whisper '{s.whisper_model}' (downloaded once on first use)")
                 model = load_model(s.whisper_model)
             with sf.SoundFile(str(wav)) as f:
                 f.seek(int(a * SR))
@@ -130,6 +137,9 @@ def transcribe(wav: Path, duration: float, cache_dir: Path, *, language: str | N
                 words = [{"start": round(a + w.start, 3), "end": round(a + w.end, 3), "word": w.word.strip(), "prob": round(w.probability, 3)}
                          for w in (sg.words or []) if w.word.strip()]
                 data.append({"start": round(a + sg.start, 3), "end": round(a + sg.end, 3), "text": sg.text.strip(), "words": words})
+                if progress:  # segments are decoded lazily, so this advances in real time
+                    done = min(b, a + sg.end)
+                    progress((i + (done - a) / max(b - a, 1e-6)) / n, f"transcribed {done / 60:.0f}/{duration / 60:.0f} min")
             if lang is None and data:
                 lang = info.language
                 meta["language"] = lang
