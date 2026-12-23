@@ -24,4 +24,5 @@ scenedetect==0.7.4
 mediapipe==1.4.0
 opencv-contrib-python==5.1.0.95
 pillow==13.0.0
-yt-dlp==2026.12.12
+# default: YouTube challenge scripts; deno: the JavaScript runtime they need; curl-cffi: sites behind Cloudflare (Kick)
+yt-dlp[default,deno,curl-cffi]==2026.12.12

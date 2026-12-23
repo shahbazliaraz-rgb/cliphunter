@@ -88,6 +88,7 @@ export interface SystemInfo {
   languages: { code: string; name: string }[];
   disk: { free_gb: number; total_gb: number };
   upload_chunk_size: number;
+  import_cookies: boolean;
 }
 
 export interface Stats {

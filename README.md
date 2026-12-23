@@ -16,7 +16,7 @@ hashtags and a hook.
 
 | Area | What you get |
 |---|---|
-| **Import** | Chunked, resumable uploads (16 MB chunks, 3 in flight, survive disconnects and reloads, 10+ hour files). URL import from Twitch VODs / YouTube / Kick via yt-dlp, **only for content you own or have permission to use** (explicit confirmation required). Chat logs: TwitchDownloader JSON, chat-downloader JSON, yt-dlp `live_chat.json`, CSV, plain `[h:mm:ss] user: msg` text. Project library with thumbnails, duration, live status and progress. |
+| **Import** | Chunked, resumable uploads (16 MB chunks, 3 in flight, survive disconnects and reloads, 10+ hour files). Import by link from YouTube, Twitch, Kick and most other video sites via yt-dlp, with fallback routes and a self-updating downloader, **only for content you own or have permission to use** (explicit confirmation required). Chat logs: TwitchDownloader JSON, chat-downloader JSON, yt-dlp `live_chat.json`, CSV, plain `[h:mm:ss] user: msg` text. Project library with thumbnails, duration, live status and progress. |
 | **Detection engine** | Four independent detectors behind one `SignalDetector` interface. **Audio**: loudness spikes vs. a rolling baseline, peaks, laughter (envelope periodicity), screaming, music drops. **Chat**: message-rate and unique-chatter spikes, emote spam per category (KEKW/LUL/OMEGALUL, Pog/W, F/RIP, <3…), "clip it" requests, latency compensation. **Transcript**: Claude reads the transcript in overlapping windows and flags funny / emotional / controversial / epic / quotable moments with a reason and a quote; falls back to a multilingual heuristic without a key. **Visual**: PySceneDetect scene cuts, motion energy, flashes. |
 | **Scoring** | Weighted fusion with user-adjustable sliders (instant re-rank, no reprocessing), agreement bonus when signals coincide, smoothing, peak picking. Each moment gets a valley-aware window, a pre-roll, and **smart boundaries snapped to sentence breaks, never mid-word**. Category vote → Funny / Hype / Rage / Wholesome / Clutch / Fail / Story, plus a one-line explanation. |
 | **Timeline editor** | Player and full-stream canvas timeline: hype heatmap, waveform, chat activity graph, AI-pick markers and clips, sprite-sheet hover previews, zoom 4 s → 10 h. Frame-accurate trim handles with magnetic snapping. `J K L` shuttle, `I`/`O` marks, `Space`, frame stepping, merge / split / duplicate / delete, preview / loop, transcript with click-to-seek and search. |
@@ -87,6 +87,19 @@ On macOS, run the backend natively (see below) to use VideoToolbox. Settings →
 
 Whisper model guide (`WHISPER_MODEL`): `small` is a good CPU default, `large-v3-turbo` the best speed/quality on GPU,
 and `large-v3` the most accurate for Russian and Azerbaijani.
+
+## If a link doesn't import
+
+ClipHunter tries several ways to fetch a link, then updates yt-dlp and tries again. What can still stop it:
+
+| Message | What to do |
+|---|---|
+| Asks to confirm you're not a bot, age-restricted, members only, signed-in only | Settings → Import by link → add your `cookies.txt` (Netscape format, from a browser extension) |
+| Blocked in your country | Set `YTDLP_PROXY` in `.env` |
+| Live or not started | Import the recording once the stream ends |
+| DRM-protected | Not possible |
+
+The cookies file gives access to your account. It is stored only in the `cliphunter-data` volume and can be removed in Settings.
 
 ## Local development
 

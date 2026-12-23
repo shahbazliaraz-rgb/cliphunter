@@ -1,7 +1,9 @@
 "use client";
 import * as React from "react";
 import { useTheme } from "next-themes";
-import { AudioLines, Bot, Cpu, Eye, HardDrive, Mic, MessageSquare, Moon, Sun, CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { AudioLines, Bot, Cpu, Eye, HardDrive, Mic, MessageSquare, Moon, Sun, CheckCircle2, XCircle, Loader2, Link2, Upload, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Segmented } from "@/components/ui/segmented";
@@ -19,6 +21,37 @@ function Status({ ok, children }: { ok: boolean; children: React.ReactNode }) {
       {ok ? <CheckCircle2 className="size-4 text-success" /> : <XCircle className="size-4 text-warning" />}
       {children}
     </div>
+  );
+}
+
+function ImportCard({ saved, onChange }: { saved: boolean; onChange: (v: boolean) => void }) {
+  const input = React.useRef<HTMLInputElement>(null);
+  const run = async (f: () => Promise<{ import_cookies: boolean }>, ok: string) => {
+    try { onChange((await f()).import_cookies); toast.success(ok); } catch (e) { toast.error((e as Error).message); }
+  };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><Link2 className="size-4 text-primary" /> Import by link</CardTitle>
+        <CardDescription>YouTube, Twitch, Kick and most other video sites work without setup. Cookies are only needed when a site asks to sign in or to confirm you&apos;re not a bot.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-center gap-3">
+        <input ref={input} type="file" accept=".txt" hidden onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          const form = new FormData();
+          form.append("file", f);
+          run(() => api.put("/api/import-cookies", form), "Cookies saved");
+        }} />
+        <Status ok={saved}>{saved ? "Your cookies are used for imports" : "No cookies added"}</Status>
+        <div className="ml-auto flex gap-2">
+          {saved && <Button size="sm" variant="ghost" onClick={() => run(() => api.del("/api/import-cookies"), "Cookies removed")}><Trash2 /> Remove</Button>}
+          <Button size="sm" variant="outline" onClick={() => input.current?.click()}><Upload /> {saved ? "Replace cookies.txt" : "Add cookies.txt"}</Button>
+        </div>
+        <p className="w-full text-xs text-muted-foreground">Export the file with a browser extension that saves cookies in Netscape format. It gives access to your account, so it stays on this server and is never shown again.</p>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -79,6 +112,7 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </div>
+          <ImportCard saved={sys.import_cookies} onChange={(v) => setSys({ ...sys, import_cookies: v })} />
           <Card>
             <CardHeader><CardTitle>Detection engine</CardTitle><CardDescription>Each signal is an independent module; their scores are fused with per-project weights (Tuning tab in the editor).</CardDescription></CardHeader>
             <CardContent className="grid gap-3 md:grid-cols-2">

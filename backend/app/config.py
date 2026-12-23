@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     models_dir: Path = Path(__file__).resolve().parent.parent / "models"
     demo_on_start: bool = False
 
+    ytdlp_proxy: str | None = None  # e.g. socks5://user:pass@host:1080, for region-locked videos
+    ytdlp_auto_update: bool = True  # fetch the newest yt-dlp when every route to a link failed
+    import_allow_private: bool = False  # allow links to the local network
+
     @property
     def claude_enabled(self) -> bool:
         return bool(self.anthropic_api_key)

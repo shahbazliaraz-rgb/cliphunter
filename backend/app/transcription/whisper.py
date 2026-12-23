@@ -54,20 +54,21 @@ def load_model(size: str):
     except ImportError as e:
         raise TranscriptionUnavailable("faster-whisper is not installed") from e
     device, compute = _device()
-    try:
-        model = WhisperModel(size, device=device, compute_type=compute, download_root=str(get_settings().data_dir / "models"))
-    except Exception as e:  # model download blocked, CUDA libs missing, ...
-        if device == "cuda":
-            log.warning("CUDA whisper failed (%s); falling back to CPU", e)
-            from faster_whisper import WhisperModel
-
-            try:
-                return WhisperModel(size, device="cpu", compute_type="int8", download_root=str(get_settings().data_dir / "models"))
-            except Exception as e2:
-                raise TranscriptionUnavailable(f"could not load whisper model '{size}': {e2}") from e2
-        raise TranscriptionUnavailable(f"could not load whisper model '{size}': {e}") from e
-    log.info("whisper %s loaded on %s/%s", size, device, compute)
-    return model
+    root = str(get_settings().data_dir / "models")
+    tries = [(device, compute, True), (device, compute, False)]  # a model that is already on disk needs no network
+    if device == "cuda":  # CUDA libs missing, out of memory, ...
+        tries += [("cpu", "int8", True), ("cpu", "int8", False)]
+    err: Exception | None = None
+    for dev, comp, local in tries:
+        try:
+            model = WhisperModel(size, device=dev, compute_type=comp, download_root=root, local_files_only=local)
+            log.info("whisper %s loaded on %s/%s", size, dev, comp)
+            return model
+        except Exception as e:  # noqa: BLE001
+            if not local:
+                log.warning("whisper %s on %s failed: %s", size, dev, e)
+            err = e
+    raise TranscriptionUnavailable(f"could not load whisper model '{size}': {err}") from err
 
 
 def _cut_points(wav: Path, duration: float, chunk_s: float) -> list[float]:

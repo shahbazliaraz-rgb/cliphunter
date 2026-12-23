@@ -15,6 +15,7 @@ from ..detection.registry import detector_info
 from ..detection.scoring import DEFAULT_WEIGHTS
 from ..export.captions import style_catalog
 from ..export.render import DEFAULT_PRESET, LAYOUTS
+from ..importer import cookies_path
 from ..media.ffmpeg import detect_encoder
 from ..models import Asset, Clip, Export, Highlight, Job, Project
 from .serializers import asset_out, job_out
@@ -182,4 +183,27 @@ def system() -> dict:
         "languages": [{"code": "en", "name": "English"}, {"code": "ru", "name": "Русский"}, {"code": "az", "name": "Azərbaycanca"}],
         "disk": {"free_gb": round(du.free / 1e9, 1), "total_gb": round(du.total / 1e9, 1)},
         "upload_chunk_size": st.upload_chunk_size,
+        "import_cookies": cookies_path().exists(),
     }
+
+
+@router.put("/import-cookies")
+def save_cookies(file: UploadFile = File(...)) -> dict:
+    """The user's own browser cookies, for videos that only open when signed in. Never sent back."""
+    text_ = file.file.read(2_000_001)
+    if len(text_) > 2_000_000:
+        raise HTTPException(413, "This file is too large for a cookies.txt.")
+    rows = [r for r in text_.decode("utf-8", "replace").splitlines() if r.count("\t") >= 6]
+    if not rows:
+        raise HTTPException(400, "This is not a cookies.txt file. Export it with a browser extension in Netscape format.")
+    path = cookies_path()
+    path.unlink(missing_ok=True)
+    path.touch(mode=0o600)
+    path.write_text("# Netscape HTTP Cookie File\n" + "\n".join(rows) + "\n")
+    return {"import_cookies": True}
+
+
+@router.delete("/import-cookies")
+def delete_cookies() -> dict:
+    cookies_path().unlink(missing_ok=True)
+    return {"import_cookies": False}

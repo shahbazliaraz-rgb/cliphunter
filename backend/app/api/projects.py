@@ -12,7 +12,7 @@ from ..db import get_db
 from ..detection.chatlog import parse_chat_bytes, save_normalized
 from ..detection.scoring import DEFAULT_WEIGHTS, ScoringParams
 from ..events import publish
-from ..importer import is_supported
+from ..importer import check_public, clean_url, default_title
 from ..models import Job, Project
 from ..pipeline import delete_project_files, load_transcript, score_project
 from ..storage import cache_dir, project_dir
@@ -56,9 +56,12 @@ class UrlImport(BaseModel):
 def import_url(body: UrlImport, s: Session = Depends(get_db)) -> dict:
     if not body.rights_confirmed:
         raise HTTPException(400, "Confirm that you own this content or have permission to use it.")
-    if not is_supported(body.url):
-        raise HTTPException(400, "Supported sources: Twitch VODs, YouTube and Kick URLs.")
-    p = Project(title=body.title or body.url.split("/")[-1][:120] or "Imported stream", source_type="url", source_url=body.url,
+    try:
+        url = clean_url(body.url)
+        check_public(url)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    p = Project(title=body.title or default_title(url), source_type="url", source_url=url,
                 status="importing", language=body.language or None, rights_confirmed=True, weights={})
     s.add(p)
     s.commit()

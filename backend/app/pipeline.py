@@ -118,10 +118,13 @@ def stage_import(p: Project, report: Callable) -> None:
         return
     if p.source_type != "url" or not p.source_url:
         raise RuntimeError("source media is missing")
-    from .importer import download_url
+    from .importer import default_title, download_url
 
-    path, chat = download_url(p.source_url, project_dir(p.id), lambda f, m: report("import", f, m))
-    set_project(p.id, file_path=str(path))
+    path, chat, title = download_url(p.source_url, project_dir(p.id), lambda f, m: report("import", f, m, force=not m.startswith("downloading ")))
+    fields = {"file_path": str(path)}
+    if title and p.title == default_title(p.source_url):  # the user didn't name it
+        fields["title"] = p.title = title[:200]
+    set_project(p.id, **fields)
     p.file_path = str(path)
     if chat:
         from .detection.chatlog import parse_chat_bytes, save_normalized

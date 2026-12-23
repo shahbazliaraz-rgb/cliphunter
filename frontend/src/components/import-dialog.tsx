@@ -221,8 +221,8 @@ export function ImportDialog({ children, defaultTab = "upload", listenDrop = fal
 
           <TabsContent value="url" className="space-y-4">
             <div className="space-y-1.5">
-              <Label>Twitch VOD, YouTube or Kick URL</Label>
-              <Input placeholder="https://www.twitch.tv/videos/…" value={url} onChange={(e) => setUrl(e.target.value)} autoFocus />
+              <Label>Link to the video</Label>
+              <Input placeholder="YouTube, Twitch, Kick or any other site" value={url} onChange={(e) => setUrl(e.target.value)} autoFocus />
             </div>
             <Fields title={title} setTitle={setTitle} lang={lang} setLang={setLang} />
             <label className="flex cursor-pointer items-start gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
